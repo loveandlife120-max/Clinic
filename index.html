@@ -78,7 +78,7 @@ cats:"التصنيفات",menu:"تعديل القائمة",lang:"اللغة",chp
 mt:"هامش علوي (مم)",ml:"هامش جانبي (مم)",none:"بدون (طباعة على ورقة جاهزة)",t1:"إطار أخضر",t2:"خطوط أخضر",t3:"بسيط",upl:"رفع صورة",clinic:"اسم العيادة",
 locked:"محفوظة ولا يمكن تعديلها، يمكنك الإضافة فقط",merged:"تم الدمج",nopt:"لا يوجد مرضى",visits:"الزيارات",cat:"التصنيف",en:"بالإنجليزي",
 translating:"ترجمة تلقائية عند وجود إنترنت",back:"رجوع",dlist:"الأدوية",flist:"عدد المرات",glist:"التشخيصات",llist:"التحاليل",ilist:"الممنوعات",choose:"اختر...",
-info:"بيانات المريض",sort:"الترتيب",newfirst:"من الأحدث للأقدم",oldfirst:"من الأقدم للأحدث",sugg:"اقتراحات أثناء الكتابة",spell:"تصحيح الحروف والمساعدة",sections:"الأقسام الظاهرة",custom:"إضافة يدوية",pick:"اختيار من القائمة",x:"إغلاق",age_:"سنة"},
+info:"بيانات المريض",sort:"الترتيب",newfirst:"من الأحدث للأقدم",oldfirst:"من الأقدم للأحدث",sugg:"اقتراحات أثناء الكتابة",spell:"تصحيح الحروف والمساعدة",diagS:"التشخيص",firstv:"أول زيارة",arrange:"ترتيب الأقسام",ptsecs:"أقسام ملف المريض",vssecs:"أقسام الزيارة",sections:"الأقسام الظاهرة",custom:"إضافة يدوية",pick:"اختيار من القائمة",x:"إغلاق",age_:"سنة"},
 en:{app:"ElBehery Clinic",login:"Enter password",setpw:"Choose a new password",repeat:"Repeat password",ok:"Enter",wrong:"Wrong password",nomatch:"Does not match",
 home:"Home",lib:"Lists",search:"Search by code, name or phone",newp:"New patient",code:"Code",name:"Name",age:"Age",phone:"Phone",addr:"Address",
 save:"Save",saved:"Saved",del:"Delete",copy:"Copy",print:"Print",share:"Save & share",open:"Open copy",date:"Date",today:"Today",
@@ -89,7 +89,7 @@ cats:"Categories",menu:"Edit menu",lang:"Language",chpw:"Change password",add:"A
 mt:"Top margin (mm)",ml:"Side margin (mm)",none:"None (print on pre-printed paper)",t1:"Green frame",t2:"Green bars",t3:"Simple",upl:"Upload image",clinic:"Clinic name",
 locked:"Saved and locked. You can only add.",merged:"Merged",nopt:"No patients",visits:"Visits",cat:"Category",en:"English",
 translating:"Auto-translates when online",back:"Back",dlist:"Drugs",flist:"Frequencies",glist:"Diagnoses",llist:"Lab tests",ilist:"Restrictions",choose:"Choose...",
-info:"Patient info",sort:"Sort",newfirst:"Newest first",oldfirst:"Oldest first",sugg:"Suggestions while typing",spell:"Spelling correction & help",sections:"Visible sections",custom:"Type manually",pick:"Pick from list",x:"Close",age_:"yrs"}};
+info:"Patient info",sort:"Sort",newfirst:"Newest first",oldfirst:"Oldest first",sugg:"Suggestions while typing",spell:"Spelling correction & help",diagS:"Diagnosis",firstv:"First visit",arrange:"Arrange sections",ptsecs:"Patient file sections",vssecs:"Visit sections",sections:"Visible sections",custom:"Type manually",pick:"Pick from list",x:"Close",age_:"yrs"}};
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -159,18 +159,23 @@ function newPatient(){const n=S.patients.length+1;const p={id:uid(),code:'P'+Str
 const P=()=>S.patients.find(p=>p.id===view.id);
 const ORD={pt:['info','summary','visits'],vs:['basic','diag','drugs','labs','diet','notes']};
 const ordered=g=>{const o=(S.set.order&&S.set.order[g])||[];return [...o.filter(k=>ORD[g].includes(k)),...ORD[g].filter(k=>!o.includes(k))]};
-function sec(g,k,title,html){if(html==null)return'';const col=(S.set.col||{})[g+k];
- return `<div class="sec ${col?'col':''}" data-g="${g}" data-k="${k}"><div class="sh"><span class="arr" onclick="tog(this)">▾</span><b onclick="tog(this)">${title}</b><span class="mv"><button onclick="mv(this,-1)">▲</button><button onclick="mv(this,1)">▼</button></span></div><div class="sb">${html}</div></div>`}
-function tog(el){const s=el.closest('.sec');s.classList.toggle('col');(S.set.col=S.set.col||{})[s.dataset.g+s.dataset.k]=s.classList.contains('col');save()}
-function mv(el,d){const s=el.closest('.sec');const o=d<0?s.previousElementSibling:s.nextElementSibling;if(!o||!o.classList.contains('sec'))return;
- if(d<0)s.parentNode.insertBefore(s,o);else s.parentNode.insertBefore(o,s);
- const g=s.dataset.g;(S.set.order=S.set.order||{})[g]=[...s.parentNode.children].filter(x=>x.dataset&&x.dataset.g===g).map(x=>x.dataset.k);save()}
+const OPEN=new Set();let PID='',VID='';
+function sec(g,k,title,html){if(html==null)return'';const key=g+k+(g==='pt'?PID:VID);
+ return `<div class="sec ${OPEN.has(key)?'':'col'}" data-key="${key}"><div class="sh" onclick="tog(this)"><span class="arr">▾</span><b>${title}</b></div><div class="sb">${html}</div></div>`}
+function tog(el){const s=el.closest('.sec');s.classList.toggle('col');if(s.classList.contains('col'))OPEN.delete(s.dataset.key);else OPEN.add(s.dataset.key)}
+function ordUI(){const n={info:t('info'),summary:t('summary'),visits:t('visits'),basic:t('date'),diag:t('diagS'),drugs:t('drugs'),labs:t('labs'),diet:t('diet'),notes:t('notes')};const gl={pt:t('ptsecs'),vs:t('vssecs')};
+ $('#ordbox').innerHTML=['pt','vs'].map(g=>`<b>${gl[g]}</b>`+ordered(g).map((k,i,a)=>`<div class="item"><span class="g">${n[k]}</span><button ${i==0?'disabled':''} onclick="ordMv('${g}',${i},-1)">▲</button><button ${i==a.length-1?'disabled':''} onclick="ordMv('${g}',${i},1)">▼</button></div>`).join('')).join('')}
+function ordMv(g,i,d){const a=ordered(g),j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];(S.set.order=S.set.order||{})[g]=a;save();ordUI()}
+function gapTxt(a,b){const d=Math.round((new Date(a)-new Date(b))/864e5),ar=S.set.lang==='ar';
+ if(d<=0)return ar?'نفس اليوم':'same day';if(d<14)return d+(ar?' يوم':' d');if(d<60)return Math.round(d/7)+(ar?' أسبوع':' wk');if(d<730)return Math.round(d/30.4)+(ar?' شهر':' mo');return Math.round(d/365)+(ar?' سنة':' yr')}
+function visitTitle(p,v){const l=sorted(p),i=l.indexOf(v),ar=S.set.lang==='ar';
+ return `${t('visit')} ${i+1} · ${esc(v.date)} · ${i>0?(ar?'بعد ':'after ')+gapTxt(v.date,l[i-1].date):t('firstv')}`}
 function snap(){const pid=$('#app').dataset.pid;if(!pid)return;const p=S.patients.find(x=>x.id===pid);if(!p)return;
  [['#pc','code'],['#pn','name'],['#pa_','age'],['#pp','phone'],['#pad','address']].forEach(([i,k])=>{const e=$(i);if(e&&!e.disabled)p[k]=e.value});
  p.visits.forEach(v=>{if(v.saved||!$('#v'+v.id))return;const id=v.id,g=x=>$(x+id);
   v.date=g('#d').value||v.date;v.type=g('#ty').value;if(g('#dg'))v.diag=g('#dg').value;if(g('#lb'))v.labs=g('#lb').value;if(g('#di'))v.diet=g('#di').value;v.notes=g('#nt').value;
   v.drugs=[...document.querySelectorAll('#dr'+id+' .row')].map(r=>({name:r.querySelector('.dn').value,freq:r.querySelector('.df').value}));})}
-function patient(){const p=P();if(!p)return home();
+function patient(){const p=P();if(!p)return home();PID=p.id;
  const parts={info:sec('pt','info',t('info'),infoHTML(p)),summary:p.visits.length?sec('pt','summary',t('summary'),summaryHTML(p)):'',
   visits:sec('pt','visits',t('visits')+' ('+p.visits.length+')',visitsHTML(p))};
  return `<div class="card"><button onclick="go('home')">← ${t('back')}</button> <b>${esc(p.name)}</b></div><div class="secs">${ordered('pt').map(k=>parts[k]).join('')}</div>`}
@@ -200,7 +205,7 @@ function visitsHTML(p){let l=sorted(p);if(S.set.vsort==='desc')l.reverse();
 function toggleSort(){S.set.vsort=S.set.vsort==='desc'?'asc':'desc';save();render()}
 function newVisit(){const p=P();const id=uid();p.visits.push({id,date:todayStr(),type:p.visits.length?'again':'first',diag:'',drugs:[],labs:'',diet:'',notes:'',saved:false});save();render();
  setTimeout(()=>{const e=$('#v'+id);if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},60)}
-function visitCard(p,v){const L=v.saved?'disabled':'';const id=v.id;
+function visitCard(p,v){const L=v.saved?'disabled':'';const id=v.id;VID=id;
  const parts={
  basic:sec('vs','basic',t('date'),`<div class="row"><div><label>${t('date')}</label><div class="row n" style="gap:4px"><input type="date" id="d${id}" value="${v.date}" ${L}>${v.saved?'':`<button onclick="$('#d${id}').value=todayStr()">${t('today')}</button>`}</div></div>
   <div><label>${t('vtype')}</label><select id="ty${id}" ${L}><option value="first" ${v.type==='first'?'selected':''}>${t('first')}</option><option value="again" ${v.type==='again'?'selected':''}>${t('again')}</option></select></div></div>`),
@@ -210,7 +215,7 @@ function visitCard(p,v){const L=v.saved?'disabled':'';const id=v.id;
  labs:visible('labs')?sec('vs','labs',t('labs'),`<input data-sg="labs" id="lb${id}" value="${esc(v.labs)}" ${L} autocomplete="off">`):'',
  diet:visible('diet')?sec('vs','diet',t('diet'),`<input data-sg="diets" id="di${id}" value="${esc(v.diet)}" ${L} autocomplete="off">`):'',
  notes:sec('vs','notes',t('notes'),`<textarea id="nt${id}" ${L}>${esc(v.notes)}</textarea>`)};
- return `<div class="card" id="v${id}"><div class="row n"><b style="flex:1">${t('visit')} · ${esc(v.date)} · ${t(v.type)}</b>
+ return `<div class="card" id="v${id}"><div class="row n"><b style="flex:1">${visitTitle(p,v)}</b>
  <button onclick="copyVisit('${id}')">${t('copy')}</button><button onclick="printVisit('${id}')">🖨 ${t('print')}</button>
  ${v.saved?`<button onclick="editVisit('${id}')" title="${t('edit')}">✎ ${t('edit')}</button><button class="d" onclick="delVisit('${id}')" title="${t('del')}">🗑</button>`:''}</div>
  <div class="secs">${ordered('vs').map(k=>parts[k]).join('')}</div>
@@ -293,7 +298,7 @@ $('#bset').onclick=()=>{const s=S.set;const m=document.createElement('div');m.cl
  <label>${t('fsize')}: <span id="fv">${s.fs}</span></label><input type="range" id="ss" min="12" max="26" value="${s.fs}">
  <label><input type="checkbox" style="width:auto" id="ssg" ${s.sugg?'checked':''}> ${t('sugg')}</label><br><label><input type="checkbox" style="width:auto" id="ssp" ${s.spell?'checked':''}> ${t('spell')}</label>
  <br><label>${t('sections')}</label><div class="row">${[['diag',t('diag')],['labs',t('labs')],['diet',t('diet')]].map(([k,n])=>`<label><input type="checkbox" style="width:auto" class="hk" value="${k}" ${s.hide.includes(k)?'':'checked'}> ${n}</label>`).join('')}</div>
- <hr><h4>${t('rx')}</h4>
+ <hr><h4>${t('arrange')}</h4><div id="ordbox"></div><hr><h4>${t('rx')}</h4>
  <label>${t('clinic')}</label><input id="scl" value="${esc(s.clinic)}">
  <div class="row"><div><label>${t('tmpl')}</label><select id="stm"><option value="none">${t('none')}</option><option value="t1">${t('t1')}</option><option value="t2">${t('t2')}</option><option value="t3">${t('t3')}</option></select></div>
  <div><label>${t('paper')}</label><select id="sp"><option>A4</option><option>A5</option><option>A6</option></select></div></div>
@@ -301,10 +306,10 @@ $('#bset').onclick=()=>{const s=S.set;const m=document.createElement('div');m.cl
  <div class="row n"><button onclick="$('#fbg').click()">${t('bg')}: ${t('upl')}</button><button onclick="BG=null;put('bg',null)">✕</button></div>
  <hr><label>${t('chpw')}</label><input type="password" id="spw">
  <div class="row n"><button class="p" id="sok">${t('save')}</button><button id="sx">${t('x')}</button></div></div>`;
- document.body.appendChild(m);
+ document.body.appendChild(m);ordUI();
  $('#sl').value=s.lang;$('#st').value=s.dark?1:0;$('#sf').value=s.ff;$('#stm').value=s.tmpl;$('#sp').value=s.paper;
  $('#ss').oninput=e=>$('#fv').textContent=e.target.value;
- $('#sx').onclick=()=>m.remove();
+ $('#sx').onclick=()=>{m.remove();render()};
  $('#sok').onclick=async()=>{Object.assign(S.set,{lang:$('#sl').value,color:$('#sc').value,dark:$('#st').value==='1',ff:$('#sf').value,fs:+$('#ss').value,clinic:$('#scl').value,sugg:$('#ssg').checked,spell:$('#ssp').checked,tmpl:$('#stm').value,paper:$('#sp').value,mt:+$('#smt').value,ml:+$('#sml').value,
   hide:[...document.querySelectorAll('.hk')].filter(c=>!c.checked).map(c=>c.value)});
   if($('#spw').value)S.pwh=await sha($('#spw').value);
