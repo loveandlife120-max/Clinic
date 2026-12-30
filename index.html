@@ -5,19 +5,22 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>ElBehery Clinic</title>
 <style>
-:root{--c:#0a8a3a;--bg:#f3f6f4;--card:#fff;--tx:#1b1b1b;--fs:16px;--ff:Tahoma,Arial,sans-serif;--z:1}
+:root{--c:#0a8a3a;--bg:#eef2ef;--card:#fff;--tx:#111;--fs:16px;--ff:Tahoma,Arial,sans-serif;--z:1}
 body.dark{--bg:#14181a;--card:#1f2528;--tx:#eee}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--ff);font-size:var(--fs)}
 #app{zoom:var(--z);padding:10px 10px 80px;max-width:900px;margin:auto}
-header{background:var(--c);color:#fff;padding:10px 14px;border-radius:10px;display:flex;align-items:center;gap:10px}
-header img{width:38px;height:38px;border-radius:50%;background:#fff}
+header{flex-wrap:wrap;background:var(--c);color:#fff;padding:10px 14px;border-radius:10px;display:flex;align-items:center;gap:10px}
+header img{width:46px;height:46px;border-radius:50%;background:#fff;padding:2px;object-fit:contain}
 header h1{font-size:1.2em;margin:0;flex:1}
 .card{background:var(--card);border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
-input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8885;border-radius:8px;padding:8px;max-width:100%}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid #888a;border-radius:8px;padding:8px;max-width:100%}
 input,select,textarea{width:100%;margin:3px 0 8px}
 textarea{min-height:60px}
 button{cursor:pointer}
+header button{background:#fff;color:#0a8a3a;border-color:#fff}
+::placeholder{color:#777;opacity:1}
+#lock input{color:#000;background:#fff}
 button.p{background:var(--c);color:#fff;border-color:var(--c)}
 button.d{background:#c62828;color:#fff;border-color:#c62828}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
@@ -50,8 +53,8 @@ label{font-size:.85em;opacity:.8}
 .rx .hd{text-align:center;color:#0a8a3a;font-weight:bold;border-bottom:2px solid #0a8a3a;padding:6px}
 .rx .rr{font-size:28px;color:#b71c1c;font-family:serif}
 </style></head><body>
-<div id="lock"><img src="icons/icon-192.png" width="90" style="border-radius:50%"><h2 id="lt"></h2>
-<input type="password" id="pw" autocomplete="off"><input type="password" id="pw2" style="display:none"><button class="p" id="lb" style="background:#fff;color:#0a8a3a"></button><div id="lm"></div></div>
+<div id="lock"><img src="icons/icon-192.png" width="90" style="border-radius:50%;background:#fff;padding:4px"><h2 id="lt"></h2>
+<input type="password" id="pw" autocomplete="off"><input type="password" id="pw2" style="display:none"><button id="lb" style="background:#fff;color:#0a8a3a;font-weight:bold"></button><div id="lm"></div></div>
 <div id="app"></div>
 <div class="tools"><div class="r"><button id="bset">⚙</button></div><div class="r"><button id="bzp">+</button><button id="bzm">−</button></div></div>
 <div id="pa"></div>
@@ -95,6 +98,19 @@ let S=def(),BG=null,view={n:'home'},q='';
 const save=()=>put('db',S);
 const t=k=>T[S.set.lang][k]||k;
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('clinic'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// ---- Egyptian drug DB ----
+let EDB=[];const EURL='https://raw.githubusercontent.com/karem505/egyptian-drug-database/main/data/egyptian-drugs.json';
+async function loadEDB(){EDB=(await get('edb'))||[]}
+async function updateEDB(manual){if(!navigator.onLine){if(manual)toast('لا يوجد إنترنت / Offline');return}
+ try{if(manual)toast('...');const r=await fetch(EURL);const j=await r.json();
+ const n=j.map(x=>[x.commercial_name_en||'',x.commercial_name_ar||'',x.scientific_name||'']).filter(x=>x[0]);
+ const old=new Set(EDB.map(x=>x[0]));const added=n.filter(x=>!old.has(x[0])).length;
+ EDB=n;await put('edb',n);S.edbDate=todayStr();await save();if(manual||added)toast(n.length+' (+'+added+')');render()}catch(e){if(manual)toast('Error')}}
+function sugg(inp){const k=inp.value.trim().toLowerCase();const o=[];if(k.length<2)return;
+ for(const d of S.drugs){if(d.name.toLowerCase().includes(k)){o.push([d.name,d.name]);if(o.length>=10)break}}
+ let c=0;for(const x of EDB){if(x[0].toLowerCase().includes(k)||x[1].includes(k)||x[2].toLowerCase().includes(k)){o.push([x[0],x[1]+' | '+x[2]]);if(++c>=40)break}}
+ $('#dd').innerHTML=o.map(a=>`<option value="${esc(a[0])}" label="${esc(a[1])}">`).join('')}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('dn'))sugg(e.target)});
 // ---- translate ----
 async function tr(txt){if(!txt||S.tr[txt]||!navigator.onLine||!/[\u0600-\u06FF]/.test(txt))return;
  try{const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(txt)+'&langpair=ar|en');const j=await r.json();
@@ -102,7 +118,7 @@ async function tr(txt){if(!txt||S.tr[txt]||!navigator.onLine||!/[\u0600-\u06FF]/
 const nm=s=>S.set.lang==='en'&&S.tr[s]?S.tr[s]:s;
 async function trAll(){const a=[];S.drugs.forEach(d=>a.push(d.name));[...S.freqs,...S.diags,...S.labs,...S.diets,...S.cats].forEach(x=>a.push(x));
  for(const x of a)await tr(x);}
-window.addEventListener('online',()=>trAll().then(render));
+window.addEventListener('online',()=>{trAll().then(render);updateEDB()});
 // ---- apply settings ----
 function apply(){const s=S.set,r=document.documentElement;r.style.setProperty('--c',s.color);r.style.setProperty('--ff',s.ff);r.style.setProperty('--fs',s.fs+'px');r.style.setProperty('--z',s.z);
  document.body.classList.toggle('dark',s.dark);r.lang=s.lang;r.dir=s.lang==='ar'?'rtl':'ltr';
@@ -115,7 +131,7 @@ async function boot(){await idb;S=Object.assign(def(),await get('db')||{});S.set
  const go=async()=>{const p=$('#pw').value;if(!p)return;
   if(first){if(p!==$('#pw2').value){$('#lm').textContent=t('nomatch');return}S.pwh=await sha(p);await save()}
   else if(await sha(p)!==S.pwh){$('#lm').textContent=t('wrong');return}
-  $('#lock').remove();render();trAll()};
+  $('#lock').remove();await loadEDB();render();trAll();if(!S.edbDate||(Date.now()-new Date(S.edbDate))>6048e5)updateEDB()};
  $('#lb').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter'&&!first)go()};
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');}
 // ---- components ----
@@ -123,7 +139,7 @@ function dl(id,arr){return `<datalist id="${id}">${arr.map(x=>`<option value="${
 function visible(k){return !S.set.hide.includes(k)}
 function header(){return `<header><img src="icons/icon-192.png"><h1>${esc(t('app'))}</h1>
 <button onclick="go('home')">${t('home')}</button><button onclick="go('lib')">${t('lib')}</button>
-<button onclick="exportDB()">${t('share')}</button><button onclick="$('#fimp').click()">${t('open')}</button></header>`}
+<button onclick="updateEDB(true)" title="تحديث الأدوية">💊⟳</button><button onclick="exportDB()">${t('share')}</button><button onclick="$('#fimp').click()">${t('open')}</button></header>`}
 function go(n,id,vid){view={n,id,vid};render();scrollTo(0,0)}
 function render(){const a=$('#app');
  if(view.n==='home')a.innerHTML=header()+home();
@@ -136,7 +152,7 @@ function plist(){const k=q.trim().toLowerCase();
  const r=S.patients.filter(p=>!k||[p.code,p.name,p.phone].some(x=>String(x||'').toLowerCase().includes(k)));
  return r.length?r.map(p=>`<div class="item" onclick="go('pt','${p.id}')" style="cursor:pointer"><div class="g"><b>${esc(p.name)}</b><div class="small">${esc(p.code)} · ${esc(p.phone)} · ${p.visits.length} ${t('visits')}</div></div></div>`).join(''):`<p class="small">${t('nopt')}</p>`}
 function home(){return `<div class="card"><input id="sq" value="${esc(q)}" placeholder="${t('search')}"><button class="p" onclick="newPatient()">+ ${t('newp')}</button></div><div class="card" id="plist">${plist()}</div>`}
-function newPatient(){const n=S.patients.length+1;const p={id:uid(),code:'P'+String(n).padStart(4,'0'),name:'',age:'',phone:'',address:'',saved:false,visits:[]};S.patients.push(p);save();go('pt',p.id)}
+function newPatient(){const n=S.patients.length+1;const p={id:uid(),code:'P'+String(n).padStart(4,'0'),name:'',age:'',phone:'',address:'',saved:false,visits:[{id:uid(),date:todayStr(),type:'first',diag:'',drugs:[],labs:'',diet:'',notes:'',saved:false}]};S.patients.push(p);save();go('pt',p.id)}
 // ---- patient ----
 const P=()=>S.patients.find(p=>p.id===view.id);
 function patient(){const p=P();if(!p)return home();const L=p.saved?'disabled':'';
@@ -153,7 +169,10 @@ function patient(){const p=P();if(!p)return home();const L=p.saved?'disabled':''
 function savePatient(){const p=P();const g=(i,k)=>{if(!p[k]||!p.saved)p[k]=$(i).value.trim()};
  if(!$('#pn').value.trim())return;
  g('#pc','code');g('#pn','name');g('#pa_','age');g('#pp','phone');g('#pad','address');
- p.saved=true;[p.name].forEach(tr);save();toast(t('saved'));render()}
+ p.saved=true;[p.name].forEach(tr);
+ p.visits.filter(v=>!v.saved).forEach(v=>{const id=v.id;const has=[...document.querySelectorAll('#dr'+id+' .dn')].some(i=>i.value.trim())||['#dg','#lb','#di','#nt'].some(x=>$(x+id)&&$(x+id).value.trim());
+  if(has)saveVisit(id);else p.visits=p.visits.filter(x=>x.id!==id)});
+ save();toast(t('saved'));render()}
 function delPatient(){ask(()=>{S.patients=S.patients.filter(x=>x.id!==view.id);save();go('home')})}
 function summary(p){const cur={};let last=null;p.visits.forEach(v=>{last=v;v.drugs.forEach(d=>cur[d.name]=d)});
  const diags=[...new Set(p.visits.map(v=>v.diag).filter(Boolean))];
@@ -195,7 +214,7 @@ function delVisit(id){ask(()=>{const p=P();p.visits=p.visits.filter(v=>v.id!==id
 const LISTS=[['drugs','dlist'],['freqs','flist'],['diags','glist'],['labs','llist'],['diets','ilist'],['cats','cats']];
 let ltab='drugs';
 function lib(){const arr=S[ltab];const isD=ltab==='drugs';
- return `<div class="card tabs">${LISTS.map(([k,n])=>`<button class="${k===ltab?'on':''}" onclick="ltab='${k}';render()">${t(n)}</button>`).join('')}</div>
+ return `<div class="card small">${EDB.length?EDB.length+' '+t('dlist')+' (مصر)':'اضغط 💊⟳ مع الإنترنت لتحميل أدوية مصر'} ${S.edbDate?'· '+S.edbDate:''}</div><div class="card tabs">${LISTS.map(([k,n])=>`<button class="${k===ltab?'on':''}" onclick="ltab='${k}';render()">${t(n)}</button>`).join('')}</div>
  <div class="card"><div class="row n" style="gap:4px"><input id="ln" placeholder="${t('add')}" style="flex:2">${isD?`<select id="lc" style="flex:1"><option value="">${t('cat')}</option>${S.cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`:''}<button class="p" onclick="addLib()">+</button></div>
  ${arr.map((x,i)=>{const n=isD?x.name:x;return `<div class="item"><span class="g">${esc(n)}${isD&&x.cat?` <span class="tag">${esc(x.cat)}</span>`:''}<div class="small">${esc(S.tr[n]||'')}</div></span><button onclick="editLib(${i})">✎</button><button class="d" onclick="delLib(${i})">🗑</button></div>`}).join('')}</div>`}
 function addLib(){const v=$('#ln').value.trim();if(!v)return;
