@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a8a3a">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>ElBehery Clinic</title>
+<style>
+:root{--c:#0a8a3a;--bg:#f3f6f4;--card:#fff;--tx:#1b1b1b;--fs:16px;--ff:Tahoma,Arial,sans-serif;--z:1}
+body.dark{--bg:#14181a;--card:#1f2528;--tx:#eee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--ff);font-size:var(--fs)}
+#app{zoom:var(--z);padding:10px 10px 80px;max-width:900px;margin:auto}
+header{background:var(--c);color:#fff;padding:10px 14px;border-radius:10px;display:flex;align-items:center;gap:10px}
+header img{width:38px;height:38px;border-radius:50%;background:#fff}
+header h1{font-size:1.2em;margin:0;flex:1}
+.card{background:var(--card);border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid #8885;border-radius:8px;padding:8px;max-width:100%}
+input,select,textarea{width:100%;margin:3px 0 8px}
+textarea{min-height:60px}
+button{cursor:pointer}
+button.p{background:var(--c);color:#fff;border-color:var(--c)}
+button.d{background:#c62828;color:#fff;border-color:#c62828}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.row.n>*{flex:none;min-width:0}
+label{font-size:.85em;opacity:.8}
+.tools{position:fixed;top:70px;right:6px;z-index:50;display:flex;flex-direction:column;gap:4px;align-items:center}
+.tools .r{display:flex;gap:4px}
+.tools button{width:34px;height:34px;padding:0;border-radius:50%;background:var(--c);color:#fff;border:0;font-size:18px}
+.item{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #8883}
+.item .g{flex:1}
+.small{font-size:.8em;opacity:.7}
+.modal{position:fixed;inset:0;background:#0008;z-index:100;display:flex;align-items:center;justify-content:center}
+.modal>div{background:var(--card);padding:16px;border-radius:12px;width:min(94vw,520px);max-height:90vh;overflow:auto}
+.tag{display:inline-block;background:var(--c);color:#fff;border-radius:12px;padding:1px 8px;font-size:.8em;margin:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button.on{background:var(--c);color:#fff}
+.lock{opacity:.6}
+#lock{position:fixed;inset:0;background:var(--c);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff}
+#lock input{width:240px;text-align:center}
+#pa{display:none}
+@media print{
+ body>*:not(#pa){display:none!important}
+ #pa{display:block}body{background:#fff}
+}
+.rx{position:relative;overflow:hidden;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif}
+.rx .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.rx .ct{position:absolute;left:0;right:0}
+.rx.t1{border:3px solid #0a8a3a}
+.rx.t2{border-top:14px solid #0a8a3a;border-bottom:14px solid #0a8a3a}
+.rx.t3{border:1px solid #000}
+.rx .hd{text-align:center;color:#0a8a3a;font-weight:bold;border-bottom:2px solid #0a8a3a;padding:6px}
+.rx .rr{font-size:28px;color:#b71c1c;font-family:serif}
+</style></head><body>
+<div id="lock"><img src="icons/icon-192.png" width="90" style="border-radius:50%"><h2 id="lt"></h2>
+<input type="password" id="pw" autocomplete="off"><input type="password" id="pw2" style="display:none"><button class="p" id="lb" style="background:#fff;color:#0a8a3a"></button><div id="lm"></div></div>
+<div id="app"></div>
+<div class="tools"><div class="r"><button id="bset">⚙</button></div><div class="r"><button id="bzp">+</button><button id="bzm">−</button></div></div>
+<div id="pa"></div>
+<input type="file" id="fimp" accept=".json" hidden><input type="file" id="fbg" accept="image/*" hidden>
+<script>
+const T={
+ar:{app:"عيادة البحيري",login:"أدخل كلمة السر",setpw:"اختر كلمة سر جديدة",repeat:"أعد كتابة كلمة السر",ok:"دخول",wrong:"كلمة السر غلط",nomatch:"غير متطابقة",
+home:"الرئيسية",lib:"القوائم",search:"بحث بالكود أو الاسم أو التليفون",newp:"مريض جديد",code:"الكود",name:"الاسم",age:"السن",phone:"التليفون",addr:"العنوان",
+save:"حفظ",saved:"تم الحفظ",del:"مسح",copy:"نسخ",print:"طباعة",share:"حفظ ومشاركة",open:"فتح نسخة",date:"التاريخ",today:"اليوم",
+diag:"التشخيص (خاص بالدكتور ولا يُطبع)",drugs:"الأدوية",labs:"التحاليل",diet:"الممنوعات الغذائية",notes:"ملاحظات",visit:"زيارة",newv:"زيارة جديدة",
+vtype:"نوع الزيارة",first:"كشف جديد",again:"إعادة",summary:"ملخص الحالة",curdrugs:"الأدوية الحالية",addrow:"إضافة دواء",freq:"عدد المرات",
+confirmdel:"متأكد من المسح؟",yes:"نعم",no:"لا",cancel:"إلغاء",settings:"الإعدادات",color:"اللون",theme:"الظهور",light:"فاتح",dark:"داكن",font:"نوع الخط",fsize:"حجم الخط",
+cats:"التصنيفات",menu:"تعديل القائمة",lang:"اللغة",chpw:"تغيير كلمة السر",add:"إضافة",edit:"تعديل",rx:"الروشتة",bg:"صورة الروشتة",tmpl:"شكل الروشتة",paper:"الورق",
+mt:"هامش علوي (مم)",ml:"هامش جانبي (مم)",none:"بدون (طباعة على ورقة جاهزة)",t1:"إطار أخضر",t2:"خطوط أخضر",t3:"بسيط",upl:"رفع صورة",clinic:"اسم العيادة",
+locked:"محفوظة ولا يمكن تعديلها، يمكنك الإضافة فقط",merged:"تم الدمج",nopt:"لا يوجد مرضى",visits:"الزيارات",cat:"التصنيف",en:"بالإنجليزي",
+translating:"ترجمة تلقائية عند وجود إنترنت",back:"رجوع",dlist:"الأدوية",flist:"عدد المرات",glist:"التشخيصات",llist:"التحاليل",ilist:"الممنوعات",choose:"اختر...",
+sections:"الأقسام الظاهرة",custom:"إضافة يدوية",pick:"اختيار من القائمة",x:"إغلاق",age_:"سنة"},
+en:{app:"ElBehery Clinic",login:"Enter password",setpw:"Choose a new password",repeat:"Repeat password",ok:"Enter",wrong:"Wrong password",nomatch:"Does not match",
+home:"Home",lib:"Lists",search:"Search by code, name or phone",newp:"New patient",code:"Code",name:"Name",age:"Age",phone:"Phone",addr:"Address",
+save:"Save",saved:"Saved",del:"Delete",copy:"Copy",print:"Print",share:"Save & share",open:"Open copy",date:"Date",today:"Today",
+diag:"Diagnosis (doctor only, not printed)",drugs:"Medications",labs:"Lab tests",diet:"Dietary restrictions",notes:"Notes",visit:"Visit",newv:"New visit",
+vtype:"Visit type",first:"New case",again:"Follow-up",summary:"Case summary",curdrugs:"Current medications",addrow:"Add drug",freq:"Frequency",
+confirmdel:"Are you sure you want to delete?",yes:"Yes",no:"No",cancel:"Cancel",settings:"Settings",color:"Color",theme:"Appearance",light:"Light",dark:"Dark",font:"Font",fsize:"Font size",
+cats:"Categories",menu:"Edit menu",lang:"Language",chpw:"Change password",add:"Add",edit:"Edit",rx:"Prescription",bg:"Prescription image",tmpl:"Prescription style",paper:"Paper",
+mt:"Top margin (mm)",ml:"Side margin (mm)",none:"None (print on pre-printed paper)",t1:"Green frame",t2:"Green bars",t3:"Simple",upl:"Upload image",clinic:"Clinic name",
+locked:"Saved and locked. You can only add.",merged:"Merged",nopt:"No patients",visits:"Visits",cat:"Category",en:"English",
+translating:"Auto-translates when online",back:"Back",dlist:"Drugs",flist:"Frequencies",glist:"Diagnoses",llist:"Lab tests",ilist:"Restrictions",choose:"Choose...",
+sections:"Visible sections",custom:"Type manually",pick:"Pick from list",x:"Close",age_:"yrs"}};
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayStr=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+// ---- storage (IndexedDB) ----
+let DB;const idb=new Promise(r=>{const q=indexedDB.open('clinic',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{DB=q.result;r()}});
+const get=k=>new Promise(r=>{const q=DB.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result)});
+const put=(k,v)=>new Promise(r=>{const t=DB.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=r});
+const def=()=>({patients:[],drugs:[],freqs:["مرة يوميا","مرتين يوميا","3 مرات يوميا","كل 8 ساعات","كل 12 ساعة","قبل الأكل","بعد الأكل","عند اللزوم"],
+ diags:[],labs:[],diets:["التوتر العصبي","الجوع والشبع","المسبك والمقلي","الشاي والقهوة والنسكافيه","المياه الغازية","السكر والدقيق الأبيض"],cats:["قلب","جهاز هضمي","سكر","ضغط"],tr:{},
+ set:{color:"#0a8a3a",dark:false,ff:"Tahoma,Arial,sans-serif",fs:16,z:1,lang:"ar",tmpl:"none",paper:"A5",mt:0,ml:0,clinic:"ElBehery Clinic",hide:[]},pwh:null});
+let S=def(),BG=null,view={n:'home'},q='';
+const save=()=>put('db',S);
+const t=k=>T[S.set.lang][k]||k;
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('clinic'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// ---- translate ----
+async function tr(txt){if(!txt||S.tr[txt]||!navigator.onLine||!/[\u0600-\u06FF]/.test(txt))return;
+ try{const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(txt)+'&langpair=ar|en');const j=await r.json();
+ if(j.responseData&&j.responseData.translatedText){S.tr[txt]=j.responseData.translatedText;save()}}catch(e){}}
+const nm=s=>S.set.lang==='en'&&S.tr[s]?S.tr[s]:s;
+async function trAll(){const a=[];S.drugs.forEach(d=>a.push(d.name));[...S.freqs,...S.diags,...S.labs,...S.diets,...S.cats].forEach(x=>a.push(x));
+ for(const x of a)await tr(x);}
+window.addEventListener('online',()=>trAll().then(render));
+// ---- apply settings ----
+function apply(){const s=S.set,r=document.documentElement;r.style.setProperty('--c',s.color);r.style.setProperty('--ff',s.ff);r.style.setProperty('--fs',s.fs+'px');r.style.setProperty('--z',s.z);
+ document.body.classList.toggle('dark',s.dark);r.lang=s.lang;r.dir=s.lang==='ar'?'rtl':'ltr';
+ document.querySelector('.tools').style[s.lang==='ar'?'left':'right']='auto';document.querySelector('.tools').style[s.lang==='ar'?'right':'left']='6px';
+ $('#bzp').onclick=()=>{S.set.z=Math.min(2,+(S.set.z+.1).toFixed(1));save();apply()};
+ $('#bzm').onclick=()=>{S.set.z=Math.max(.6,+(S.set.z-.1).toFixed(1));save();apply()};}
+// ---- lock ----
+async function boot(){await idb;S=Object.assign(def(),await get('db')||{});S.set=Object.assign(def().set,S.set);BG=await get('bg');apply();
+ const first=!S.pwh;$('#lt').textContent=first?t('setpw'):t('login');$('#lb').textContent=t('ok');$('#pw2').style.display=first?'':'none';$('#pw2').placeholder=t('repeat');
+ const go=async()=>{const p=$('#pw').value;if(!p)return;
+  if(first){if(p!==$('#pw2').value){$('#lm').textContent=t('nomatch');return}S.pwh=await sha(p);await save()}
+  else if(await sha(p)!==S.pwh){$('#lm').textContent=t('wrong');return}
+  $('#lock').remove();render();trAll()};
+ $('#lb').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter'&&!first)go()};
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');}
+// ---- components ----
+function dl(id,arr){return `<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
+function visible(k){return !S.set.hide.includes(k)}
+function header(){return `<header><img src="icons/icon-192.png"><h1>${esc(t('app'))}</h1>
+<button onclick="go('home')">${t('home')}</button><button onclick="go('lib')">${t('lib')}</button>
+<button onclick="exportDB()">${t('share')}</button><button onclick="$('#fimp').click()">${t('open')}</button></header>`}
+function go(n,id,vid){view={n,id,vid};render();scrollTo(0,0)}
+function render(){const a=$('#app');
+ if(view.n==='home')a.innerHTML=header()+home();
+ else if(view.n==='lib')a.innerHTML=header()+lib();
+ else a.innerHTML=header()+patient();
+ apply2()}
+function apply2(){const s=$('#sq');if(s){s.oninput=()=>{q=s.value;const p=s.selectionStart;$('#plist').innerHTML=plist();}}}
+// ---- home ----
+function plist(){const k=q.trim().toLowerCase();
+ const r=S.patients.filter(p=>!k||[p.code,p.name,p.phone].some(x=>String(x||'').toLowerCase().includes(k)));
+ return r.length?r.map(p=>`<div class="item" onclick="go('pt','${p.id}')" style="cursor:pointer"><div class="g"><b>${esc(p.name)}</b><div class="small">${esc(p.code)} · ${esc(p.phone)} · ${p.visits.length} ${t('visits')}</div></div></div>`).join(''):`<p class="small">${t('nopt')}</p>`}
+function home(){return `<div class="card"><input id="sq" value="${esc(q)}" placeholder="${t('search')}"><button class="p" onclick="newPatient()">+ ${t('newp')}</button></div><div class="card" id="plist">${plist()}</div>`}
+function newPatient(){const n=S.patients.length+1;const p={id:uid(),code:'P'+String(n).padStart(4,'0'),name:'',age:'',phone:'',address:'',saved:false,visits:[]};S.patients.push(p);save();go('pt',p.id)}
+// ---- patient ----
+const P=()=>S.patients.find(p=>p.id===view.id);
+function patient(){const p=P();if(!p)return home();const L=p.saved?'disabled':'';
+ return `<div class="card"><button onclick="go('home')">← ${t('back')}</button>
+ ${p.saved?`<p class="small">${t('locked')}</p>`:''}
+ <div class="row"><div><label>${t('code')}</label><input id="pc" value="${esc(p.code)}" ${p.saved?'disabled':''}></div><div><label>${t('name')}</label><input id="pn" value="${esc(p.name)}" ${p.saved&&p.name?'disabled':''}></div></div>
+ <div class="row"><div><label>${t('age')}</label><input id="pa_" type="number" value="${esc(p.age)}" ${p.saved&&p.age?'disabled':''}></div><div><label>${t('phone')}</label><input id="pp" type="tel" value="${esc(p.phone)}" ${p.saved&&p.phone?'disabled':''}></div></div>
+ <label>${t('addr')}</label><input id="pad" value="${esc(p.address)}" ${p.saved&&p.address?'disabled':''}>
+ <div class="row n"><button class="p" onclick="savePatient()">${t('save')}</button>
+ <button class="d" onclick="delPatient()" title="${t('del')}">🗑</button></div></div>
+ ${p.visits.length?summary(p):''}
+ <div class="card"><div class="row n"><button class="p" onclick="newVisit()">+ ${t('newv')}</button></div></div>
+ ${p.visits.slice().reverse().map(v=>visitCard(p,v)).join('')}`}
+function savePatient(){const p=P();const g=(i,k)=>{if(!p[k]||!p.saved)p[k]=$(i).value.trim()};
+ if(!$('#pn').value.trim())return;
+ g('#pc','code');g('#pn','name');g('#pa_','age');g('#pp','phone');g('#pad','address');
+ p.saved=true;[p.name].forEach(tr);save();toast(t('saved'));render()}
+function delPatient(){ask(()=>{S.patients=S.patients.filter(x=>x.id!==view.id);save();go('home')})}
+function summary(p){const cur={};let last=null;p.visits.forEach(v=>{last=v;v.drugs.forEach(d=>cur[d.name]=d)});
+ const diags=[...new Set(p.visits.map(v=>v.diag).filter(Boolean))];
+ return `<div class="card"><h3>${t('summary')}</h3>
+ <p>${p.visits.length} ${t('visits')} · ${esc(p.visits[0].date)} → ${esc(last.date)}</p>
+ ${visible('diag')&&diags.length?`<p>${diags.map(d=>`<span class="tag">${esc(nm(d))}</span>`).join('')}</p>`:''}
+ <b>${t('curdrugs')}</b><div>${Object.values(cur).map(d=>`<div class="item">💊 <span class="g">${esc(nm(d.name))}</span><span class="small">${esc(nm(d.freq))}</span></div>`).join('')||'-'}</div></div>`}
+// ---- visit ----
+function newVisit(){const p=P();const v={id:uid(),date:todayStr(),type:p.visits.length?'again':'first',diag:'',drugs:[],labs:'',diet:'',notes:'',saved:false};p.visits.push(v);save();render()}
+function visitCard(p,v){const L=v.saved?'disabled':'';const id=v.id;
+ const opt=(arr,sel)=>`<option value="">${t('choose')}</option>`+arr.map(x=>`<option ${x===sel?'selected':''} value="${esc(x)}">${esc(nm(x))}</option>`).join('');
+ return `<div class="card" id="v${id}"><div class="row n"><b class="g" style="flex:1">${t('visit')} · ${esc(v.date)} · ${t(v.type)}</b>
+ <button onclick="copyVisit('${id}')">${t('copy')}</button><button onclick="printVisit('${id}')">🖨 ${t('print')}</button>
+ ${v.saved?`<button class="d" onclick="delVisit('${id}')" title="${t('del')}">🗑</button>`:''}</div>
+ ${v.saved?`<p class="small lock">${t('locked')}</p>`:''}
+ <div class="row"><div><label>${t('date')}</label><div class="row n" style="gap:4px"><input type="date" id="d${id}" value="${v.date}" ${L}>${v.saved?'':`<button onclick="$('#d${id}').value=todayStr()">${t('today')}</button>`}</div></div>
+ <div><label>${t('vtype')}</label><select id="ty${id}" ${L}><option value="first" ${v.type==='first'?'selected':''}>${t('first')}</option><option value="again" ${v.type==='again'?'selected':''}>${t('again')}</option></select></div></div>
+ ${visible('diag')?`<label>${t('diag')}</label><input list="dg" id="dg${id}" value="${esc(v.diag)}" ${L}>`:''}
+ <label>${t('drugs')}</label><div id="dr${id}">${v.drugs.map((d,i)=>drugRow(id,i,d,v.saved)).join('')}</div>
+ ${v.saved?'':`<button onclick="addDrugRow('${id}')">+ ${t('addrow')}</button>`}
+ ${v.saved?`<div>${v.drugs.map(d=>`<div class="item">💊 <span class="g">${esc(nm(d.name))}</span><span class="small">${esc(nm(d.freq))}</span></div>`).join('')}</div>`:''}
+ ${visible('labs')?`<label>${t('labs')}</label><input list="lb" id="lb${id}" value="${esc(v.labs)}" ${L} placeholder="${t('custom')} , ">`:''}
+ ${visible('diet')?`<label>${t('diet')}</label><input list="di" id="di${id}" value="${esc(v.diet)}" ${L}>`:''}
+ <label>${t('notes')}</label><textarea id="nt${id}" ${L}>${esc(v.notes)}</textarea>
+ ${v.saved?'':`<button class="p" onclick="saveVisit('${id}')">${t('save')}</button>`}</div>`}
+function drugRow(id,i,d,saved){if(saved)return'';return `<div class="row n" style="gap:4px"><input style="flex:2;min-width:120px" list="dd" class="dn" value="${esc(d.name)}" placeholder="${t('drugs')}"><input style="flex:1;min-width:100px" list="ff" class="df" value="${esc(d.freq)}" placeholder="${t('freq')}"><button onclick="this.parentNode.remove()">✕</button></div>`}
+function addDrugRow(id){$('#dr'+id).insertAdjacentHTML('beforeend',drugRow(id,0,{name:'',freq:''},false))}
+function V(id){return P().visits.find(v=>v.id===id)}
+function saveVisit(id){const v=V(id);const rows=[...document.querySelectorAll('#dr'+id+' .row')].map(r=>({name:r.querySelector('.dn').value.trim(),freq:r.querySelector('.df').value.trim()})).filter(d=>d.name);
+ v.date=$('#d'+id).value||todayStr();v.type=$('#ty'+id).value;v.diag=$('#dg'+id)?$('#dg'+id).value.trim():'';
+ v.drugs=rows;v.labs=$('#lb'+id)?$('#lb'+id).value.trim():'';v.diet=$('#di'+id)?$('#di'+id).value.trim():'';v.notes=$('#nt'+id).value.trim();v.saved=true;
+ const addL=(arr,x)=>{if(x&&!arr.includes(x)){arr.push(x);tr(x)}};
+ rows.forEach(d=>{if(!S.drugs.find(x=>x.name===d.name)){S.drugs.push({id:uid(),name:d.name,cat:''});tr(d.name)}addL(S.freqs,d.freq)});
+ addL(S.diags,v.diag);v.labs.split(/[,،]/).map(s=>s.trim()).forEach(x=>addL(S.labs,x));v.diet.split(/[,،]/).map(s=>s.trim()).forEach(x=>addL(S.diets,x));
+ save();toast(t('saved'));render()}
+function copyVisit(id){const p=P(),v=V(id);const n=JSON.parse(JSON.stringify(v));n.id=uid();n.saved=false;n.date=todayStr();n.type='again';p.visits.push(n);save();render()}
+function delVisit(id){ask(()=>{const p=P();p.visits=p.visits.filter(v=>v.id!==id);save();render()})}
+// ---- library ----
+const LISTS=[['drugs','dlist'],['freqs','flist'],['diags','glist'],['labs','llist'],['diets','ilist'],['cats','cats']];
+let ltab='drugs';
+function lib(){const arr=S[ltab];const isD=ltab==='drugs';
+ return `<div class="card tabs">${LISTS.map(([k,n])=>`<button class="${k===ltab?'on':''}" onclick="ltab='${k}';render()">${t(n)}</button>`).join('')}</div>
+ <div class="card"><div class="row n" style="gap:4px"><input id="ln" placeholder="${t('add')}" style="flex:2">${isD?`<select id="lc" style="flex:1"><option value="">${t('cat')}</option>${S.cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`:''}<button class="p" onclick="addLib()">+</button></div>
+ ${arr.map((x,i)=>{const n=isD?x.name:x;return `<div class="item"><span class="g">${esc(n)}${isD&&x.cat?` <span class="tag">${esc(x.cat)}</span>`:''}<div class="small">${esc(S.tr[n]||'')}</div></span><button onclick="editLib(${i})">✎</button><button class="d" onclick="delLib(${i})">🗑</button></div>`}).join('')}</div>`}
+function addLib(){const v=$('#ln').value.trim();if(!v)return;
+ if(ltab==='drugs'){if(!S.drugs.find(d=>d.name===v))S.drugs.push({id:uid(),name:v,cat:$('#lc').value})}else if(!S[ltab].includes(v))S[ltab].push(v);
+ tr(v);save();render()}
+function editLib(i){const o=ltab==='drugs'?S.drugs[i].name:S[ltab][i];const n=prompt(t('edit'),o);if(!n)return;if(ltab==='drugs')S.drugs[i].name=n;else S[ltab][i]=n;tr(n);save();render()}
+function delLib(i){ask(()=>{S[ltab].splice(i,1);save();render()})}
+// ---- share / import (merge: add missing only) ----
+async function exportDB(){const blob=new Blob([JSON.stringify({...S,pwh:undefined,bg:BG})],{type:'application/json'});
+ const f=new File([blob],'clinic-'+todayStr()+'.json',{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Clinic'});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}
+$('#fimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const j=JSON.parse(await f.text());merge(j);e.target.value='';save();toast(t('merged'));render()};
+function merge(j){
+ (j.patients||[]).forEach(ip=>{const m=S.patients.find(p=>p.id===ip.id||(p.phone&&p.phone===ip.phone&&p.name===ip.name));
+  if(!m){S.patients.push(ip);return}
+  ['code','name','age','phone','address'].forEach(k=>{if(!m[k]&&ip[k])m[k]=ip[k]});
+  (ip.visits||[]).forEach(iv=>{if(!m.visits.find(v=>v.id===iv.id))m.visits.push(iv)});
+  m.visits.sort((a,b)=>a.date.localeCompare(b.date))});
+ (j.drugs||[]).forEach(d=>{if(!S.drugs.find(x=>x.name===d.name))S.drugs.push(d)});
+ ['freqs','diags','labs','diets','cats'].forEach(k=>(j[k]||[]).forEach(x=>{if(!S[k].includes(x))S[k].push(x)}));
+ Object.keys(j.tr||{}).forEach(k=>{if(!S.tr[k])S.tr[k]=j.tr[k]});
+ if(!BG&&j.bg){BG=j.bg;put('bg',BG)}}
+// ---- settings ----
+$('#bset').onclick=()=>{const s=S.set;const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div><h3>${t('settings')}</h3>
+ <div class="row"><div><label>${t('lang')}</label><select id="sl"><option value="ar">العربية</option><option value="en">English</option></select></div>
+ <div><label>${t('color')}</label><input type="color" id="sc" value="${s.color}"></div></div>
+ <div class="row"><div><label>${t('theme')}</label><select id="st"><option value="0">${t('light')}</option><option value="1">${t('dark')}</option></select></div>
+ <div><label>${t('font')}</label><select id="sf"><option value="Tahoma,Arial,sans-serif">Tahoma</option><option value="Arial,sans-serif">Arial</option><option value="'Times New Roman',serif">Times</option><option value="'Courier New',monospace">Courier</option><option value="system-ui,sans-serif">System</option></select></div></div>
+ <label>${t('fsize')}: <span id="fv">${s.fs}</span></label><input type="range" id="ss" min="12" max="26" value="${s.fs}">
+ <label>${t('sections')}</label><div class="row">${[['diag',t('diag')],['labs',t('labs')],['diet',t('diet')]].map(([k,n])=>`<label><input type="checkbox" style="width:auto" class="hk" value="${k}" ${s.hide.includes(k)?'':'checked'}> ${n}</label>`).join('')}</div>
+ <hr><h4>${t('rx')}</h4>
+ <label>${t('clinic')}</label><input id="scl" value="${esc(s.clinic)}">
+ <div class="row"><div><label>${t('tmpl')}</label><select id="stm"><option value="none">${t('none')}</option><option value="t1">${t('t1')}</option><option value="t2">${t('t2')}</option><option value="t3">${t('t3')}</option></select></div>
+ <div><label>${t('paper')}</label><select id="sp"><option>A4</option><option>A5</option><option>A6</option></select></div></div>
+ <div class="row"><div><label>${t('mt')}</label><input type="number" id="smt" value="${s.mt}"></div><div><label>${t('ml')}</label><input type="number" id="sml" value="${s.ml}"></div></div>
+ <div class="row n"><button onclick="$('#fbg').click()">${t('bg')}: ${t('upl')}</button><button onclick="BG=null;put('bg',null)">✕</button></div>
+ <hr><label>${t('chpw')}</label><input type="password" id="spw">
+ <div class="row n"><button class="p" id="sok">${t('save')}</button><button id="sx">${t('x')}</button></div></div>`;
+ document.body.appendChild(m);
+ $('#sl').value=s.lang;$('#st').value=s.dark?1:0;$('#sf').value=s.ff;$('#stm').value=s.tmpl;$('#sp').value=s.paper;
+ $('#ss').oninput=e=>$('#fv').textContent=e.target.value;
+ $('#sx').onclick=()=>m.remove();
+ $('#sok').onclick=async()=>{Object.assign(S.set,{lang:$('#sl').value,color:$('#sc').value,dark:$('#st').value==='1',ff:$('#sf').value,fs:+$('#ss').value,clinic:$('#scl').value,tmpl:$('#stm').value,paper:$('#sp').value,mt:+$('#smt').value,ml:+$('#sml').value,
+  hide:[...document.querySelectorAll('.hk')].filter(c=>!c.checked).map(c=>c.value)});
+  if($('#spw').value)S.pwh=await sha($('#spw').value);
+  await save();apply();m.remove();render()}};
+$('#fbg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{BG=r.result;put('bg',BG);toast(t('saved'))};r.readAsDataURL(f)};
+// ---- print (diagnosis never printed) ----
+function printVisit(id){const p=P(),v=V(id),s=S.set;
+ const sz={A4:[210,297],A5:[148,210],A6:[105,148]}[s.paper];
+ const bgimg=BG?`<img class="bg" src="${BG}">`:'';
+ const cls=s.tmpl==='none'?'':s.tmpl;
+ const head=s.tmpl==='none'||BG?'':`<div class="hd">${esc(s.clinic)}</div>`;
+ const body=`<div class="ct" style="top:${s.mt}mm;padding:0 ${s.ml}mm">
+ <div style="padding:8px 12px;font-size:12pt">
+ <div style="display:flex;justify-content:space-between"><span>${esc(t('name'))}: <b>${esc(p.name)}</b></span><span>${esc(t('date'))}: ${esc(v.date)}</span></div>
+ <div style="display:flex;justify-content:space-between"><span>${esc(t('age'))}: ${esc(p.age)}</span><span>${esc(t('code'))}: ${esc(p.code)}</span></div>
+ <div>${esc(t('phone'))}: ${esc(p.phone)} ${p.address?' · '+esc(p.address):''}</div><hr>
+ <div class="rr">R/</div>
+ ${v.drugs.map((d,i)=>`<div style="margin:6px 0;font-size:13pt">${i+1}. ${esc(nm(d.name))} <span style="margin-inline-start:10px">— ${esc(nm(d.freq))}</span></div>`).join('')}
+ ${v.labs&&visible('labs')?`<p><b>${t('labs')}:</b> ${esc(v.labs)}</p>`:''}
+ ${v.diet&&visible('diet')?`<p><b>${t('diet')}:</b> ${esc(v.diet)}</p>`:''}
+ ${v.notes?`<p>${esc(v.notes)}</p>`:''}</div></div>`;
+ $('#pa').innerHTML=`<style>@page{size:${sz[0]}mm ${sz[1]}mm;margin:0}</style><div class="rx ${cls}" style="width:${sz[0]}mm;height:${sz[1]}mm;direction:${s.lang==='ar'?'rtl':'ltr'}">${bgimg}${head}${body}</div>`;
+ const im=$('#pa img');const go=()=>{window.print()};if(im&&!im.complete)im.onload=go;else setTimeout(go,100)}
+// ---- misc ----
+function ask(fn){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div><p>${t('confirmdel')}</p><div class="row n"><button class="d" id="y">${t('yes')}</button><button id="n">${t('no')}</button></div></div>`;
+ document.body.appendChild(m);$('#n').onclick=()=>m.remove();$('#y').onclick=()=>{m.remove();fn()}}
+function toast(s){const d=document.createElement('div');d.textContent=s;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;z-index:300';document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}
+document.body.insertAdjacentHTML('beforeend','<div id="dls"></div>');
+const _r=render;render=function(){_r();$('#dls').innerHTML=dl('dd',S.drugs.map(d=>d.name))+dl('ff',S.freqs)+dl('dg',S.diags)+dl('lb',S.labs)+dl('di',S.diets)};
+boot();
+</script></body></html>
